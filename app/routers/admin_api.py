@@ -29,6 +29,7 @@ from app.models import (
     PickupRequest,
     Service,
     ServicePrice,
+    StoredImage,
     VehicleCategory,
 )
 from app.schemas import (
@@ -536,6 +537,7 @@ def delete_or_deactivate_service(
 @router.post("/services/upload-image")
 async def upload_service_image(
     file: UploadFile = File(...),
+    db: Session = Depends(get_db),
     admin: Administrator = Depends(require_admin_api),
 ) -> Dict[str, str]:
     raw = await file.read()
@@ -550,11 +552,21 @@ async def upload_service_image(
     if img.width > max_w:
         img = img.resize((max_w, int(max_w * img.height / img.width)), Image.Resampling.LANCZOS)
 
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    out_buf = BytesIO()
+    img.save(out_buf, "WEBP", quality=82, method=6)
+    webp_bytes = out_buf.getvalue()
     filename = f"svc-{secrets.token_hex(8)}.webp"
-    dest = UPLOAD_DIR / filename
-    img.save(dest, "WEBP", quality=85, method=6)
-    return {"image_url": f"/static/assets/services/uploads/{filename}"}
+
+    db.add(
+        StoredImage(
+            filename=filename,
+            content_type="image/webp",
+            data=webp_bytes,
+            size_bytes=len(webp_bytes),
+        )
+    )
+    db.commit()
+    return {"image_url": f"/api/media/{filename}"}
 
 
 @router.get("/pickups")

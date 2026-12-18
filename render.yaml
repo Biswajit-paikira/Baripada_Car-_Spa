@@ -1,14 +1,8 @@
-databases:
-  - name: baripada-car-spa-db
-    databaseName: baripada_car_spa
-    user: baripada_car_spa
-    plan: free # Upgrade to starter or higher for continuous production availability & automated backups
-
 services:
   - type: web
     name: baripada-car-spa
     runtime: python
-    plan: free # Upgrade to starter or higher to avoid cold-start sleep in production
+    plan: free # Free Render tier with free *.onrender.com HTTPS subdomain (cold-starts after 15m idle)
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /api/health
@@ -22,9 +16,7 @@ services:
       - key: DEBUG
         value: "false"
       - key: DATABASE_URL
-        fromDatabase:
-          name: baripada-car-spa-db
-          property: connectionString
+        sync: false # Paste your Neon Free PostgreSQL connection string in the Render Dashboard
       - key: SECRET_KEY
         generateValue: true
       - key: SESSION_COOKIE_NAME
@@ -38,4 +30,4 @@ services:
       - key: ADMIN_INITIAL_PASSWORD
         sync: false
       - key: SITE_BASE_URL
-        sync: false
+        sync: false # Set to your Render HTTPS URL, e.g. https://baripada-car-spa.onrender.com

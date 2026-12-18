@@ -29,17 +29,16 @@ def _ensure_sqlite_dir(database_url: str) -> None:
 settings = get_settings()
 _ensure_sqlite_dir(settings.database_url)
 
-connect_args = (
-    {"check_same_thread": False, "timeout": 30}
-    if settings.database_url.startswith("sqlite")
-    else {}
-)
+is_sqlite = settings.database_url.startswith("sqlite")
+connect_args = {"check_same_thread": False, "timeout": 30} if is_sqlite else {}
+pool_kwargs = {} if is_sqlite else {"pool_size": 5, "max_overflow": 5, "pool_recycle": 240}
 
 engine = create_engine(
     settings.database_url,
     connect_args=connect_args,
     future=True,
     pool_pre_ping=True,
+    **pool_kwargs,
 )
 
 

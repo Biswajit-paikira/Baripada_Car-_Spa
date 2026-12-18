@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
@@ -18,6 +19,7 @@ from app.models import (
     PickupRequest,
     Service,
     ServicePrice,
+    StoredImage,
     VehicleCategory,
 )
 from app.schemas import (
@@ -126,6 +128,24 @@ def health_check(db: Session = Depends(get_db)) -> Dict[str, str]:
             detail="Database connection unavailable.",
         ) from exc
     return {"status": "ok", "database": "connected", "service": "Baripada Car Spa"}
+
+
+_SAFE_MEDIA_RE = re.compile(r"^svc-[a-f0-9]{16}\.webp$")
+
+
+@router.get("/media/{filename}")
+def serve_stored_image(filename: str, db: Session = Depends(get_db)) -> Response:
+    """Serve database-persisted service images uploaded via the admin dashboard."""
+    if not _SAFE_MEDIA_RE.match(filename):
+        raise HTTPException(status_code=404, detail="Image not found.")
+    img = db.query(StoredImage).filter(StoredImage.filename == filename).first()
+    if not img:
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return Response(
+        content=img.data,
+        media_type=img.content_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @router.get("/catalog")

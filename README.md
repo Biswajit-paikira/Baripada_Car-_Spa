@@ -13,9 +13,10 @@ Production-ready customer website, 9-step online appointment booking engine, doo
 
 ## Technology Stack
 - **Backend**: Python 3.12, FastAPI (`app.main:app`), Uvicorn, Pydantic v2
-- **Database**: SQLAlchemy 2.0 + PostgreSQL (`psycopg[binary]`) for production; SQLite (WAL mode + `PRAGMA foreign_keys=ON`) for local development
+- **Database**: SQLAlchemy 2.0 + external **Neon PostgreSQL** (`psycopg[binary]`) for production on **Render Free**; SQLite (WAL mode + `PRAGMA foreign_keys=ON`) for local development
+- **Media Persistence**: Bundled assets in `app/static/assets/` plus database-backed `/api/media/*` storage (`stored_images`) for admin uploads across ephemeral Render Free deploys
 - **Frontend**: Server-rendered Jinja2 HTML5 templates, custom CSS design system (`app/static/css/styles.css`), modular ES6+ JavaScript (`app/static/js/`)
-- **Security**: PBKDF2-HMAC-SHA256 password hashing, signed `HttpOnly` session cookies (`itsdangerous`), CSRF token verification, login rate limiting, and security headers
+- **Security**: PBKDF2-HMAC-SHA256 password hashing, signed `HttpOnly` session cookies (`itsdangerous`) with `session_version` invalidation, CSRF token verification, login rate limiting, and security headers
 
 ## Local Development
 
@@ -48,5 +49,5 @@ Production-ready customer website, 9-step online appointment booking engine, doo
 - In local development, if `ADMIN_INITIAL_PASSWORD` is left blank on first startup, a generated password is saved with `0600` permissions to `data/initial_admin_credentials.txt`. In production, `ADMIN_INITIAL_EMAIL` and `ADMIN_INITIAL_PASSWORD` must be explicitly configured.
 - **Password Recovery (CLI)**: From the project root (`python -m app.recover_admin` on server shell, or `.venv/bin/python -m app.recover_admin` locally). See [DEPLOYMENT.md](DEPLOYMENT.md) for production verification steps.
 
-## Production & Render Deployment
-See [DEPLOYMENT.md](DEPLOYMENT.md) and [render.yaml](render.yaml) for full Render Blueprint, PostgreSQL, environment variable, and security checklist instructions.
+## Production & Render + Neon Deployment
+See [DEPLOYMENT.md](DEPLOYMENT.md) and [render.yaml](render.yaml) for the Render Free + Neon Free PostgreSQL Blueprint, environment variables, backup/restore commands, persistent media handling, and no-shell CLI password recovery instructions.

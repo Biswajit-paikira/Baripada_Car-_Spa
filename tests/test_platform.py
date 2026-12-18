@@ -355,7 +355,10 @@ def test_admin_auth_csrf_crud_and_settings(client: TestClient):
     )
     assert up.status_code == 200
     uploaded_url = up.json()["image_url"]
-    assert uploaded_url.startswith("/static/assets/services/uploads/")
+    assert uploaded_url.startswith("/api/media/svc-")
+    media_res = client.get(uploaded_url)
+    assert media_res.status_code == 200
+    assert media_res.headers.get("content-type") == "image/webp"
 
     cat = client.get("/api/catalog").json()
     prices = {v["id"]: 500 for v in cat["vehicle_categories"]}
@@ -488,6 +491,12 @@ def test_production_config_health_and_security_headers(client: TestClient):
     assert (
         normalize_database_url("postgresql://user:pass@db.internal:5432/bcs")
         == "postgresql+psycopg://user:pass@db.internal:5432/bcs"
+    )
+    assert (
+        normalize_database_url(
+            "postgresql://neondb_owner:pass@ep-cool-pooler.aws.neon.tech/neondb?sslmode=require"
+        )
+        == "postgresql+psycopg://neondb_owner:pass@ep-cool-pooler.aws.neon.tech/neondb?sslmode=require"
     )
 
     health = client.get("/api/health")
