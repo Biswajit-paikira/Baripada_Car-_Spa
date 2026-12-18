@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- A. HERO SECTION -->
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Baripada's Dedicated Auto Care Studio &bull; Est. 2026</span>
+      <h1>Give Your Car the <span class="accent">Care It Deserves.</span></h1>
+      <p class="hero-lead">
+        Professional car washing and detailing services, with convenient doorstep pickup and drop-off across Baripada.
+      </p>
+      <div class="hero-actions">
+        <a href="/book" class="btn btn-primary">Book Your Car Wash</a>
+        {% if biz.home_pickup_enabled %}
+        <a href="/book?mode=home_pickup" class="btn btn-blue">Doorstep Pickup</a>
+        {% endif %}
+        <a
+          href="{{ biz.google_maps_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-outline"
+        >
+          Get Directions
+        </a>
+      </div>
+      <div class="hero-meta">
+        <span>&#9679; {{ biz.full_address }}</span>
+        <span>&#9679; {{ biz.opening_hours_summary }}</span>
+        {% if biz.phone_primary %}
+        <span>&#9679; Call: <a href="tel:{{ biz.phone_primary }}" class="text-gold" style="font-weight:600;">{{ biz.phone_primary }}</a>{% if biz.phone_secondary %} / <a href="tel:{{ biz.phone_secondary }}">{{ biz.phone_secondary }}</a>{% endif %}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-brand-card">
+      <img
+        src="/static/assets/brand/logo-crest.webp"
+        alt="Baripada Car Spa Official Brand Crest"
+        width="512"
+        height="341"
+      />
+      <p style="font-weight:600;color:var(--gold);margin:0 0 0.35rem;">Drive Clean, Drive Elite!</p>
+      <p class="text-muted" style="font-size:0.86rem;margin:0 0 1rem;">
+        Choose from Hatchbacks, Sedans, SUVs &amp; Luxury Vehicles with transparent online slot booking.
+      </p>
+      <a href="/services" class="btn btn-outline btn-sm" style="width:100%;">Explore Services &amp; Rates</a>
+    </div>
+  </div>
+</section>
+
+<!-- B. SERVICES OVERVIEW -->
+<section class="section">
+  <div class="container">
+    <div class="section-header" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;max-width:none;">
+      <div>
+        <span class="eyebrow">Services Overview</span>
+        <h2>Car Wash &amp; Detailing Packages</h2>
+        <p>Tailored care for everyday commutes and weekend drives. Rates shown are editable estimates configurable by Baripada Car Spa.</p>
+      </div>
+      <a href="/services" class="btn btn-outline">View All Services &rarr;</a>
+    </div>
+
+    <div class="grid-3">
+      {% for svc in services if svc.is_featured %}
+      <article class="card">
+        <div class="card-media">
+          <img
+            src="{{ svc.image_url or '/static/assets/services/foam-wash.webp' }}"
+            alt="{{ svc.name }} at Baripada Car Spa"
+            loading="lazy"
+          />
+        </div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.65rem;">
+            <span class="badge badge-blue">{{ svc.category }}</span>
+            {% if svc.promo_active %}
+            <span class="badge badge-gold">{{ svc.promo_label or 'Promo Offer' }}</span>
+            {% else %}
+            <span class="text-muted" style="font-size:0.82rem;">~{{ svc.estimated_duration_minutes }} mins</span>
+            {% endif %}
+          </div>
+          <h3 style="font-size:1.22rem;margin-bottom:0.5rem;">{{ svc.name }}</h3>
+          <p class="text-muted" style="font-size:0.92rem;margin:0 0 auto;">{{ svc.short_description }}</p>
+
+          <div class="price-row">
+            <div>
+              <div class="price-amount">
+                From ₹{{ svc.starting_price }}
+                {% if svc.promo_active and svc.regular_starting_price > svc.starting_price %}
+                <span style="font-size:0.85rem;color:var(--text-muted);text-decoration:line-through;font-weight:400;margin-left:0.35rem;">₹{{ svc.regular_starting_price }}</span>
+                {% endif %}
+              </div>
+              {% if svc.promo_active %}
+              <div class="price-note">Limited-time promotional rate &bull; ~{{ svc.estimated_duration_minutes }} mins</div>
+              {% elif svc.is_price_placeholder %}
+              <div class="price-note">Editable rate &bull; ~{{ svc.estimated_duration_minutes }} mins</div>
+              {% endif %}
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <a href="/services#{{ svc.slug }}" class="btn btn-outline btn-sm">View Details</a>
+              <a href="/book?service={{ svc.slug }}" class="btn btn-primary btn-sm">Book Now</a>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- C. WHY CHOOSE US -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">Why Choose Baripada Car Spa</span>
+      <h2>Focused on Clean Craft &amp; Convenience</h2>
+      <p>Built around practical vehicle care, transparent booking, and dependable local service in Baripada.</p>
+    </div>
+
+    <div class="grid-4">
+      <div class="card" style="padding:1.4rem;">
+        <span class="badge badge-gold" style="width:fit-content;margin-bottom:0.85rem;">01 &bull; Quality Care</span>
+        <h3 style="font-size:1.12rem;margin-bottom:0.5rem;">Dedicated Car Care</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Structured wash, snow-foam, vacuum, and polishing steps tailored to each vehicle category.</p>
+      </div>
+      <div class="card" style="padding:1.4rem;">
+        <span class="badge badge-blue" style="width:fit-content;margin-bottom:0.85rem;">02 &bull; Easy Booking</span>
+        <h3 style="font-size:1.12rem;margin-bottom:0.5rem;">Real-Time Slots</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Pick your service, vehicle type, date, and open appointment slot online in under two minutes.</p>
+      </div>
+      <div class="card" style="padding:1.4rem;">
+        <span class="badge badge-gold" style="width:fit-content;margin-bottom:0.85rem;">03 &bull; Multiple Options</span>
+        <h3 style="font-size:1.12rem;margin-bottom:0.5rem;">Tailored Packages</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">From quick exterior washes and cabin vacuuming to complete deep cleaning and machine polish.</p>
+      </div>
+      <div class="card" style="padding:1.4rem;">
+        <span class="badge badge-blue" style="width:fit-content;margin-bottom:0.85rem;">04 &bull; Doorstep Service</span>
+        <h3 style="font-size:1.12rem;margin-bottom:0.5rem;">Home Pickup &amp; Drop-Off</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Busy schedule? Request doorstep vehicle collection and delivery across configured Baripada areas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- D. HOME PICKUP PROMOTION -->
+<section class="section">
+  <div class="container">
+    <div
+      class="card"
+      style="padding:clamp(1.5rem, 4vw, 3rem);border-color:rgba(14,165,233,0.35);background:linear-gradient(135deg, rgba(14,165,233,0.12), rgba(22,27,36,0.96) 55%);"
+    >
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <span class="eyebrow" style="color:#7dd3fc;border-color:rgba(14,165,233,0.4);background:rgba(14,165,233,0.14);">
+            Doorstep Convenience
+          </span>
+          <h2 style="font-size:clamp(1.7rem,3vw,2.4rem);margin-bottom:0.85rem;">
+            Professional Car Care, Right from Your Doorstep.
+          </h2>
+          <p class="text-secondary" style="margin-bottom:1.25rem;">
+            Skip the wait. Book your wash or detailing service with home pickup and drop-off from our verified Kusta Ashram Chak, Baripada studio.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+            <a href="/book?mode=home_pickup" class="btn btn-primary">Book with Home Pickup</a>
+            <a href="/home-pickup" class="btn btn-outline">Check Service Areas &amp; Details</a>
+          </div>
+          <p class="text-muted" style="font-size:0.84rem;margin:0;">
+            Pickup charges ({{ '₹' ~ biz.pickup_charge ~ ' placeholder' if biz.pickup_charge_is_placeholder else '₹' ~ biz.pickup_charge }}) are always displayed separately from wash charges.
+          </p>
+        </div>
+
+        <div style="background:rgba(9,11,15,0.65);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:1.5rem;">
+          <h3 style="font-size:1.05rem;margin-bottom:0.85rem;color:var(--gold);">Configured Pickup Zones (Editable)</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+            {% for area in biz.pickup_areas if area.active %}
+            <span class="badge">{{ area.area }} &bull; {{ area.pin_code }}</span>
+            {% endfor %}
+          </div>
+          <p class="text-muted" style="font-size:0.84rem;margin:1rem 0 0;">
+            Outside these zones? Contact Baripada Car Spa directly before scheduling pickup.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- E. HOW IT WORKS -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">Simple 4-Step Process</span>
+      <h2>How Online Booking Works</h2>
+      <p>Fast, transparent appointment scheduling from selection to confirmation.</p>
+    </div>
+
+    <div class="grid-4">
+      <div class="card" style="padding:1.35rem;">
+        <div class="price-amount" style="margin-bottom:0.65rem;">01</div>
+        <h3 style="font-size:1.1rem;margin-bottom:0.45rem;">Select Your Service</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Pick one or more car wash or detailing packages suited to your vehicle.</p>
+      </div>
+      <div class="card" style="padding:1.35rem;">
+        <div class="price-amount" style="margin-bottom:0.65rem;">02</div>
+        <h3 style="font-size:1.1rem;margin-bottom:0.45rem;">Choose Date &amp; Time</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Select an available time slot aligned with shop capacity and hours.</p>
+      </div>
+      <div class="card" style="padding:1.35rem;">
+        <div class="price-amount" style="margin-bottom:0.65rem;">03</div>
+        <h3 style="font-size:1.1rem;margin-bottom:0.45rem;">Shop Visit or Pickup</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Visit Baripada Car Spa directly or enter your Baripada doorstep pickup address.</p>
+      </div>
+      <div class="card" style="padding:1.35rem;">
+        <div class="price-amount" style="margin-bottom:0.65rem;">04</div>
+        <h3 style="font-size:1.1rem;margin-bottom:0.45rem;">Confirm Your Booking</h3>
+        <p class="text-muted" style="font-size:0.9rem;margin:0;">Receive an instant booking reference and optional WhatsApp summary.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- F. TESTIMONIALS & OFFICIAL PROMOTIONAL GALLERY -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">Promotions &amp; Customer Reviews</span>
+      <h2>Official Studio Flyers &amp; Customer Feedback</h2>
+      <p>Genuine promotional visuals supplied by Baripada Car Spa. Real customer testimonials will appear here as verified reviews are published.</p>
+    </div>
+
+    {% if biz.testimonials %}
+    <div class="grid-3" style="margin-bottom:2rem;">
+      {% for t in biz.testimonials %}
+      <blockquote class="card" style="padding:1.35rem;margin:0;">
+        <p style="margin:0 0 1rem;color:var(--text-secondary);">"{{ t.quote }}"</p>
+        <footer class="text-gold" style="font-weight:600;font-size:0.9rem;">— {{ t.author }}</footer>
+      </blockquote>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info" style="margin-bottom:2rem;">
+      <strong>Verified Customer Reviews:</strong> No placeholder or fabricated reviews are displayed. Real customer reviews will appear here once added by Baripada Car Spa.
+    </div>
+    {% endif %}
+
+    <div class="grid-2" style="align-items:center;">
+      <div class="card" style="padding:1rem;align-items:center;">
+        <img
+          src="/static/assets/promos/promo-wash-offer.webp"
+          alt="Baripada Car Spa Promotional Poster — Kusta Ashram Chak, PIN 757002"
+          loading="lazy"
+          style="max-height:460px;width:auto;border-radius:10px;object-fit:contain;"
+        />
+      </div>
+      <div class="card" style="padding:1.75rem;">
+        <span class="badge badge-gold" style="width:fit-content;margin-bottom:0.85rem;">Official Studio Offer</span>
+        <h3 style="font-size:1.35rem;margin-bottom:0.65rem;">Promotional Wash Packages</h3>
+        <p class="text-muted" style="font-size:0.94rem;margin-bottom:1rem;">
+          Explore current promotional rates directly in our online booking system, updated in real time by Baripada Car Spa.
+        </p>
+        <ul style="margin:0 0 1.25rem;padding-left:1.15rem;color:var(--text-secondary);font-size:0.92rem;display:flex;flex-direction:column;gap:0.4rem;">
+          <li><strong>Location:</strong> {{ biz.full_address }}</li>
+          <li><strong>Hours:</strong> {{ biz.opening_hours_summary }}</li>
+          <li><strong>Call / WhatsApp:</strong> <a href="tel:{{ biz.phone_primary }}" class="text-gold">{{ biz.phone_primary }}</a></li>
+        </ul>
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+          <a href="/book" class="btn btn-primary btn-sm">Book Promotional Wash</a>
+          <a href="/services" class="btn btn-outline btn-sm">Compare All Services</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- G. LOCATION -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="grid-2" style="align-items:center;">
+      <div>
+        <span class="eyebrow">Official Google Maps Location</span>
+        <h2 style="font-size:clamp(1.7rem,3vw,2.3rem);margin-bottom:0.85rem;">Visit {{ biz.business_name }}</h2>
+        <p class="text-secondary" style="margin-bottom:0.75rem;">
+          <strong>Address:</strong> {{ biz.full_address }}
+        </p>
+        <p class="text-secondary" style="margin-bottom:1rem;">
+          <strong>Hours:</strong> <span class="text-gold">{{ biz.opening_hours_summary }}</span>
+        </p>
+        <p class="text-muted" style="font-size:0.92rem;margin-bottom:1.25rem;">
+          Verified Coordinates: {{ biz.latitude }}, {{ biz.longitude }}<br/>
+          {% if biz.phone_primary %}Call / WhatsApp: <a href="tel:{{ biz.phone_primary }}" class="text-gold" style="font-weight:600;">{{ biz.phone_primary }}</a>{% endif %}
+          {% if biz.phone_secondary %} | <a href="tel:{{ biz.phone_secondary }}" class="text-gold">{{ biz.phone_secondary }}</a>{% endif %}
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+          <a
+            href="{{ biz.google_maps_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary"
+          >
+            Get Directions
+          </a>
+          <a href="/contact" class="btn btn-outline">Hours &amp; Contact</a>
+        </div>
+      </div>
+
+      <div class="card" style="overflow:hidden;min-height:320px;">
+        <iframe
+          title="Baripada Car Spa Google Map"
+          src="https://maps.google.com/maps?q={{ biz.latitude }},{{ biz.longitude }}&z=16&output=embed"
+          width="100%"
+          height="340"
+          style="border:0;"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

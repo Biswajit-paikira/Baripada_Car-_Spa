@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">Get In Touch</span>
+      <h1>Contact &amp; Directions — Baripada Car Spa</h1>
+      <p>Visit our verified Baripada location, check opening hours, or send us an enquiry directly.</p>
+    </div>
+
+    <div class="grid-2" style="align-items:start;margin-bottom:2.5rem;">
+      <div class="card" style="padding:1.75rem;">
+        <h2 style="font-size:1.35rem;margin-bottom:1rem;">Studio Details</h2>
+        <div style="display:flex;flex-direction:column;gap:0.9rem;font-size:0.95rem;">
+          <div>
+            <div class="text-muted" style="font-size:0.8rem;text-transform:uppercase;">Business Name</div>
+            <strong>{{ biz.business_name }}</strong>
+          </div>
+          <div>
+            <div class="text-muted" style="font-size:0.8rem;text-transform:uppercase;">Verified Location</div>
+            <div>{{ biz.full_address }}</div>
+            <div class="text-muted" style="font-size:0.82rem;">PIN Code: {{ biz.pin_code }} &bull; Coordinates: {{ biz.latitude }}, {{ biz.longitude }}</div>
+          </div>
+          <div>
+            <div class="text-muted" style="font-size:0.8rem;text-transform:uppercase;">Call / Mobile</div>
+            {% if biz.phone_primary %}
+              <a href="tel:{{ biz.phone_primary }}" class="text-gold" style="font-weight:600;">{{ biz.phone_primary }}</a>
+              {% if biz.phone_secondary %} | <a href="tel:{{ biz.phone_secondary }}" class="text-gold" style="font-weight:600;">{{ biz.phone_secondary }}</a>{% endif %}
+            {% else %}
+              <span class="text-muted">Editable in Admin Settings</span>
+            {% endif %}
+          </div>
+          {% if wa_general_url %}
+          <div>
+            <div class="text-muted" style="font-size:0.8rem;text-transform:uppercase;">WhatsApp</div>
+            <a href="{{ wa_general_url }}" target="_blank" rel="noopener noreferrer" style="color:#4ade80;font-weight:600;">
+              Chat on WhatsApp ({{ biz.whatsapp_number }}) &rarr;
+            </a>
+          </div>
+          {% endif %}
+          {% if biz.email %}
+          <div>
+            <div class="text-muted" style="font-size:0.8rem;text-transform:uppercase;">Email</div>
+            <a href="mailto:{{ biz.email }}" class="text-gold">{{ biz.email }}</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:0.75rem;">
+          <a
+            href="{{ biz.google_maps_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary"
+          >
+            Get Directions
+          </a>
+          {% if biz.phone_primary %}
+          <a href="tel:{{ biz.phone_primary }}" class="btn btn-outline">Call Now</a>
+          {% endif %}
+          {% if wa_general_url %}
+          <a href="{{ wa_general_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-blue">WhatsApp Us</a>
+          {% endif %}
+        </div>
+
+        <div style="margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--border-subtle);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;gap:0.5rem;">
+            <h3 style="font-size:1.05rem;margin:0;">Opening Hours</h3>
+            {% if biz.hours_is_placeholder %}
+            <span class="badge badge-gold">Editable Placeholder</span>
+            {% else %}
+            <span class="badge badge-green">{{ biz.opening_hours_summary }}</span>
+            {% endif %}
+          </div>
+          <div style="display:grid;gap:0.35rem;font-size:0.88rem;">
+            {% for day in ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %}
+              {% set cfg = biz.opening_hours.get(day, {}) %}
+              <div style="display:flex;justify-content:space-between;border-bottom:1px dashed rgba(255,255,255,0.06);padding-bottom:0.25rem;">
+                <span style="text-transform:capitalize;" class="text-secondary">{{ day }}</span>
+                {% if cfg.get('is_open') %}
+                <span>{{ cfg.get('open') }} – {{ cfg.get('close') }}</span>
+                {% else %}
+                <span class="text-muted">Closed</span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Enquiry Form -->
+      <div class="card" style="padding:1.75rem;">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Send Us an Enquiry</h2>
+        <p class="text-muted" style="font-size:0.9rem;margin-bottom:1.25rem;">Questions about detailing packages, custom care, or pickup availability? Write to us below.</p>
+
+        <div id="enquiryAlert" class="alert hidden" role="alert"></div>
+
+        <form id="contactEnquiryForm">
+          <div class="form-group">
+            <label class="form-label" for="enqName">Full Name *</label>
+            <input type="text" id="enqName" class="form-control" required />
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="enqPhone">Mobile Number *</label>
+              <input type="tel" id="enqPhone" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="enqEmail">Email (Optional)</label>
+              <input type="email" id="enqEmail" class="form-control" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="enqSubject">Subject *</label>
+            <input type="text" id="enqSubject" class="form-control" value="Service / Pickup Enquiry" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="enqMessage">Message *</label>
+            <textarea id="enqMessage" class="form-textarea" placeholder="Tell us about your car and enquiry..." required></textarea>
+          </div>
+          <button type="submit" id="enqSubmitBtn" class="btn btn-primary">Send Enquiry</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Google Map Section -->
+    <div class="card" style="overflow:hidden;">
+      <div style="padding:1.15rem 1.5rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--border-subtle);">
+        <div>
+          <strong style="font-size:1.05rem;">Baripada Car Spa on Google Maps</strong>
+          <div class="text-muted" style="font-size:0.85rem;">Official verified pin: 21.9583181° N, 86.7488477° E</div>
+        </div>
+        <a
+          href="https://maps.app.goo.gl/tSG5uEK2TqWcTmBv6"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-sm"
+        >
+          Open in Google Maps &rarr;
+        </a>
+      </div>
+      <iframe
+        title="Baripada Car Spa Map Location"
+        src="https://maps.google.com/maps?q={{ biz.latitude }},{{ biz.longitude }}&z=16&output=embed"
+        width="100%"
+        height="380"
+        style="border:0;"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("contactEnquiryForm");
+  const alertEl = document.getElementById("enquiryAlert");
+  const btn = document.getElementById("enqSubmitBtn");
+  if (!form) return;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+    alertEl.classList.add("hidden");
+
+    try {
+      const res = await window.BCS.apiFetch("/api/enquiries", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: document.getElementById("enqName").value.trim(),
+          phone: document.getElementById("enqPhone").value.trim(),
+          email: document.getElementById("enqEmail").value.trim() || null,
+          subject: document.getElementById("enqSubject").value.trim(),
+          message: document.getElementById("enqMessage").value.trim(),
+        }),
+      });
+      alertEl.className = "alert alert-success";
+      alertEl.textContent = res.message;
+      alertEl.classList.remove("hidden");
+      form.reset();
+    } catch (err) {
+      alertEl.className = "alert alert-error";
+      alertEl.textContent = err.message;
+      alertEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send Enquiry";
+    }
+  });
+});
+</script>
+{% endblock %}

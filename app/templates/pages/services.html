@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header" style="max-width:780px;">
+      <span class="eyebrow">Service Menu</span>
+      <h1>Car Wash &amp; Detailing Services</h1>
+      <p>
+        Select your vehicle category below to compare transparent rates across all active services.
+        Rates tagged as placeholders are editable by Baripada Car Spa in the admin dashboard.
+      </p>
+    </div>
+
+    <!-- Vehicle Category & Category Filter Bar -->
+    <div class="card" style="padding:1.25rem;margin-bottom:2rem;">
+      <div style="display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="form-label" style="margin-bottom:0.5rem;">Show Prices For Vehicle Category:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;" id="vehicleFilterBtns">
+            {% for v in vehicles %}
+            <button
+              type="button"
+              class="btn btn-sm {% if loop.first %}btn-primary{% else %}btn-outline{% endif %}"
+              data-vehicle-id="{{ v.id }}"
+              data-vehicle-name="{{ v.name }}"
+            >
+              {{ v.name }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="min-width:220px;">
+          <label for="serviceCategoryFilter" class="form-label">Filter by Category</label>
+          <select id="serviceCategoryFilter" class="form-select">
+            <option value="all">All Service Categories</option>
+            {% set cats = [] %}
+            {% for s in services %}
+              {% if s.category not in cats %}
+                {% set _ = cats.append(s.category) %}
+                <option value="{{ s.category }}">{{ s.category }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3" id="servicesCatalogGrid">
+      {% for svc in services %}
+      <article
+        class="card service-item-card"
+        id="{{ svc.slug }}"
+        data-category="{{ svc.category }}"
+        data-prices='{{ svc.prices_by_category_id | tojson }}'
+        data-regular-prices='{{ svc.regular_prices_by_category_id | tojson }}'
+        data-promo-active='{{ svc.promo_active | tojson }}'
+      >
+        <div class="card-media">
+          <img
+            src="{{ svc.image_url or '/static/assets/services/foam-wash.webp' }}"
+            alt="{{ svc.name }}"
+            loading="lazy"
+          />
+        </div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.65rem;flex-wrap:wrap;">
+            <span class="badge badge-blue">{{ svc.category }}</span>
+            {% if svc.promo_active %}
+            <span class="badge badge-gold">{{ svc.promo_label or 'Promo Offer' }}</span>
+            {% else %}
+            <span class="badge badge-green">Available</span>
+            {% endif %}
+          </div>
+          <h2 style="font-size:1.25rem;margin-bottom:0.45rem;">{{ svc.name }}</h2>
+          <p class="text-muted" style="font-size:0.9rem;margin-bottom:0.85rem;">{{ svc.description }}</p>
+
+          {% if svc.promo_active and (svc.promo_valid_from or svc.promo_valid_until) %}
+          <div class="text-gold" style="font-size:0.8rem;margin-bottom:0.65rem;">
+            Offer valid: {{ svc.promo_valid_from or 'Now' }} to {{ svc.promo_valid_until or 'Limited Period' }}
+          </div>
+          {% endif %}
+
+          {% if svc.inclusions %}
+          <div style="margin-bottom:1rem;">
+            <div style="font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--gold);margin-bottom:0.4rem;">
+              What's Included
+            </div>
+            <ul style="margin:0;padding-left:1.15rem;color:var(--text-secondary);font-size:0.86rem;display:flex;flex-direction:column;gap:0.22rem;">
+              {% for inc in svc.inclusions %}
+              <li>{{ inc }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          <div style="margin-top:auto;">
+            <div class="text-muted" style="font-size:0.82rem;margin-bottom:0.5rem;">
+              Estimated Duration: <strong>{{ svc.estimated_duration_minutes }} mins</strong> &bull;
+              Supports: Hatchback, Sedan, SUV, Luxury, Other
+            </div>
+            <div class="price-row" style="margin-top:0.5rem;margin-bottom:0;">
+              <div>
+                <div class="price-amount">
+                  <span class="dynamic-svc-price">₹{{ svc.starting_price }}</span>
+                  <span class="dynamic-svc-regular hidden" style="font-size:0.85rem;color:var(--text-muted);text-decoration:line-through;font-weight:400;margin-left:0.3rem;"></span>
+                </div>
+                <div class="price-note">
+                  <span class="dynamic-veh-label">{{ vehicles[0].name if vehicles else 'Base' }}</span>
+                  {% if svc.promo_active %} &bull; Promotional Rate{% elif svc.is_price_placeholder %} &bull; Editable placeholder{% endif %}
+                </div>
+              </div>
+              <a
+                href="/book?service={{ svc.slug }}"
+                class="btn btn-primary btn-sm book-svc-link"
+                data-slug="{{ svc.slug }}"
+              >
+                Book This Service
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const vehBtns = document.querySelectorAll("#vehicleFilterBtns button");
+  const catSelect = document.getElementById("serviceCategoryFilter");
+  const cards = document.querySelectorAll(".service-item-card");
+
+  let activeVehId = vehBtns.length ? vehBtns[0].dataset.vehicleId : null;
+  let activeVehName = vehBtns.length ? vehBtns[0].dataset.vehicleName : "";
+
+  function refreshPrices() {
+    cards.forEach((card) => {
+      const prices = JSON.parse(card.dataset.prices || "{}");
+      const regularPrices = JSON.parse(card.dataset.regularPrices || "{}");
+      const promoActive = JSON.parse(card.dataset.promoActive || "false");
+      const priceEl = card.querySelector(".dynamic-svc-price");
+      const regEl = card.querySelector(".dynamic-svc-regular");
+      const labelEl = card.querySelector(".dynamic-veh-label");
+      const bookLink = card.querySelector(".book-svc-link");
+      const val = prices[activeVehId];
+      const regVal = regularPrices[activeVehId];
+      if (priceEl && val !== undefined) {
+        priceEl.textContent = window.BCS.formatINR(val);
+      }
+      if (regEl) {
+        if (promoActive && regVal !== undefined && val !== undefined && val < regVal) {
+          regEl.textContent = window.BCS.formatINR(regVal);
+          regEl.classList.remove("hidden");
+        } else {
+          regEl.classList.add("hidden");
+        }
+      }
+      if (labelEl) {
+        labelEl.textContent = activeVehName;
+      }
+      if (bookLink) {
+        bookLink.href = `/book?service=${encodeURIComponent(bookLink.dataset.slug)}&vehicle=${encodeURIComponent(activeVehId)}`;
+      }
+    });
+  }
+
+  vehBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      vehBtns.forEach((b) => {
+        b.classList.remove("btn-primary");
+        b.classList.add("btn-outline");
+      });
+      btn.classList.remove("btn-outline");
+      btn.classList.add("btn-primary");
+      activeVehId = btn.dataset.vehicleId;
+      activeVehName = btn.dataset.vehicleName;
+      refreshPrices();
+    });
+  });
+
+  if (catSelect) {
+    catSelect.addEventListener("change", () => {
+      const val = catSelect.value;
+      cards.forEach((c) => {
+        c.classList.toggle("hidden", val !== "all" && c.dataset.category !== val);
+      });
+    });
+  }
+
+  refreshPrices();
+});
+</script>
+{% endblock %}

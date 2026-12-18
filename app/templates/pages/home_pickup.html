@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="grid-2" style="align-items:center;margin-bottom:3rem;">
+      <div>
+        <span class="eyebrow">Doorstep Pickup &amp; Drop-Off</span>
+        <h1 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:1rem;">
+          Professional Car Care, Right from Your Doorstep.
+        </h1>
+        <p class="text-secondary" style="font-size:1.05rem;margin-bottom:1.5rem;">
+          Busy day in Baripada? Our team can collect your vehicle from your home or office, perform your selected car wash or detailing service at our Kusta Ashram Chak studio, and drop it back safely.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.85rem;">
+          {% if biz.home_pickup_enabled %}
+          <a href="/book?mode=home_pickup" class="btn btn-primary">Book Service + Home Pickup</a>
+          {% endif %}
+          <a href="#request-pickup-form" class="btn btn-outline">Request Pickup Only</a>
+        </div>
+      </div>
+
+      <div class="card" style="padding:1.5rem;">
+        <h2 style="font-size:1.25rem;margin-bottom:0.85rem;color:var(--gold);">Service Area &amp; Pickup Policy</h2>
+        <p class="text-muted" style="font-size:0.92rem;margin-bottom:1rem;">
+          {{ biz.pickup_availability_note }}
+        </p>
+        <div style="margin-bottom:1rem;">
+          <div style="font-size:0.84rem;font-weight:700;margin-bottom:0.45rem;">Currently Configured Service Areas:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+            {% for area in biz.pickup_areas if area.active %}
+            <span class="badge badge-blue">{{ area.area }} &bull; {{ area.pin_code }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border-subtle);padding-top:0.85rem;font-size:0.92rem;">
+          <div>
+            <strong>Pickup &amp; Drop-Off Charge:</strong>
+            <span class="text-gold">₹{{ biz.pickup_charge }}</span>
+            {% if biz.pickup_charge_is_placeholder %}
+            <span class="text-muted">(Editable placeholder rate)</span>
+            {% endif %}
+          </div>
+          {% if biz.pickup_min_order_amount > 0 %}
+          <div class="text-muted" style="font-size:0.85rem;margin-top:0.25rem;">
+            Minimum service order for pickup: ₹{{ biz.pickup_min_order_amount }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if not biz.home_pickup_enabled %}
+    <div class="alert alert-warning">
+      Home Pickup &amp; Drop-Off is currently paused by Baripada Car Spa. Please book a shop visit or contact us directly.
+    </div>
+    {% else %}
+    <div class="card" id="request-pickup-form" style="padding:clamp(1.25rem,3vw,2.2rem);max-width:860px;margin:0 auto;">
+      <h2 style="font-size:1.5rem;margin-bottom:0.35rem;">Request Home Pickup &amp; Drop-Off</h2>
+      <p class="text-muted" style="margin-bottom:1.5rem;">
+        Want to schedule a standalone vehicle pickup? Submit your address and preferred slot below. Areas outside our configured zones must contact Baripada Car Spa first.
+      </p>
+
+      <div id="standalonePickupAlert" class="alert hidden" role="alert"></div>
+
+      <form id="standalonePickupForm">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="spFullName">Customer Full Name *</label>
+            <input type="text" id="spFullName" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spPhone">Mobile Number (10 digits) *</label>
+            <input type="tel" id="spPhone" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label" for="spVehicleCat">Vehicle Category *</label>
+            <select id="spVehicleCat" class="form-select" required>
+              {% for v in vehicles %}
+              <option value="{{ v.id }}">{{ v.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spVehicleModel">Make &amp; Model (Optional)</label>
+            <input type="text" id="spVehicleModel" class="form-control" placeholder="e.g., Tata Nexon" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spEmail">Email (Optional)</label>
+            <input type="email" id="spEmail" class="form-control" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="spDate">Pickup Date *</label>
+            <input type="date" id="spDate" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spTime">Preferred Pickup Time *</label>
+            <input type="text" id="spTime" class="form-control" placeholder="e.g., 10:00 AM" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="spArea">Area / Locality *</label>
+            <input type="text" id="spArea" class="form-control" placeholder="e.g., Kusta Ashram Chak" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spPin">PIN Code *</label>
+            <input type="text" id="spPin" class="form-control" placeholder="e.g., 757002" maxlength="6" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="spAddress">Pickup Address *</label>
+          <input type="text" id="spAddress" class="form-control" placeholder="House No, Street, Colony" required />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="spLandmark">Landmark</label>
+            <input type="text" id="spLandmark" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="spDropOff">Drop-off Address (Leave blank if same)</label>
+            <input type="text" id="spDropOff" class="form-control" placeholder="Same as pickup address" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="spInstructions">Special Instructions</label>
+          <textarea id="spInstructions" class="form-textarea" placeholder="Service preference or key collection details"></textarea>
+        </div>
+
+        <button type="submit" id="spSubmitBtn" class="btn btn-primary">Submit Pickup Request</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("standalonePickupForm");
+  const dateInp = document.getElementById("spDate");
+  const alertEl = document.getElementById("standalonePickupAlert");
+  if (!form) return;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  if (dateInp) {
+    dateInp.min = todayStr;
+    dateInp.value = todayStr;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("spSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Submitting Request...";
+    alertEl.classList.add("hidden");
+
+    const dropOff = document.getElementById("spDropOff").value.trim();
+    try {
+      const res = await window.BCS.apiFetch("/api/pickup-requests", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: document.getElementById("spFullName").value.trim(),
+          contact_phone: document.getElementById("spPhone").value.trim(),
+          email: document.getElementById("spEmail").value.trim() || null,
+          vehicle_category_id: Number(document.getElementById("spVehicleCat").value),
+          vehicle_make_model: document.getElementById("spVehicleModel").value.trim(),
+          pickup_date: dateInp.value,
+          preferred_pickup_time: document.getElementById("spTime").value.trim(),
+          area_locality: document.getElementById("spArea").value.trim(),
+          pin_code: document.getElementById("spPin").value.trim(),
+          address_line: document.getElementById("spAddress").value.trim(),
+          landmark: document.getElementById("spLandmark").value.trim(),
+          drop_off_same_as_pickup: !dropOff,
+          drop_off_address: dropOff,
+          pickup_instructions: document.getElementById("spInstructions").value.trim(),
+        }),
+      });
+      alertEl.className = "alert alert-success";
+      alertEl.innerHTML = `<strong>Pickup Request Received!</strong> Reference: <strong>${window.BCS.escapeHtml(
+        res.pickup_reference
+      )}</strong> (${window.BCS.escapeHtml(res.area_locality)} - ${window.BCS.escapeHtml(res.pin_code)}).` +
+        (res.whatsapp_url
+          ? ` <a href="${res.whatsapp_url}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">Share via WhatsApp</a>`
+          : "");
+      alertEl.classList.remove("hidden");
+      form.reset();
+      if (dateInp) dateInp.value = todayStr;
+    } catch (err) {
+      alertEl.className = "alert alert-error";
+      alertEl.textContent = err.message;
+      alertEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Submit Pickup Request";
+    }
+  });
+});
+</script>
+{% endblock %}

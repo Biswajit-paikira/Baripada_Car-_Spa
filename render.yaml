@@ -1,0 +1,41 @@
+databases:
+  - name: baripada-car-spa-db
+    databaseName: baripada_car_spa
+    user: baripada_car_spa
+    plan: free # Upgrade to starter or higher for continuous production availability & automated backups
+
+services:
+  - type: web
+    name: baripada-car-spa
+    runtime: python
+    plan: free # Upgrade to starter or higher to avoid cold-start sleep in production
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: APP_NAME
+        value: Baripada Car Spa
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: baripada-car-spa-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_NAME
+        value: bcs_admin_session
+      - key: SESSION_MAX_AGE_SECONDS
+        value: "43200"
+      - key: ADMIN_INITIAL_NAME
+        value: Baripada Car Spa Owner
+      - key: ADMIN_INITIAL_EMAIL
+        sync: false
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false
+      - key: SITE_BASE_URL
+        sync: false

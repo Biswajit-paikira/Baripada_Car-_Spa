@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:960px;">
+    <div class="section-header" style="margin-bottom:1.5rem;">
+      <span class="eyebrow">Online Appointment Booking</span>
+      <h1>Book Your Baripada Car Spa Session</h1>
+      <p>Follow the 9 guided steps below. All appointment slots and pricing totals are verified live with our server.</p>
+    </div>
+
+    <!-- Stepper -->
+    <div class="stepper" id="bookingStepper" aria-label="Booking Steps">
+      <div class="step-pill active" data-step="1">1. Service</div>
+      <div class="step-pill" data-step="2">2. Vehicle</div>
+      <div class="step-pill" data-step="3">3. Details</div>
+      <div class="step-pill" data-step="4">4. Date</div>
+      <div class="step-pill" data-step="5">5. Time</div>
+      <div class="step-pill" data-step="6">6. Location</div>
+      <div class="step-pill" data-step="7">7. Pickup</div>
+      <div class="step-pill" data-step="8">8. Summary</div>
+      <div class="step-pill" data-step="9">9. Confirm</div>
+    </div>
+
+    <div id="bookingAlert" class="alert alert-error hidden" role="alert"></div>
+
+    <div class="card" style="padding:clamp(1.25rem, 3vw, 2rem);">
+      <!-- STEP 1: SELECT SERVICE -->
+      <div class="wizard-pane" data-step="1">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 1: Select Service</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">
+          {% if biz.allow_multi_service %}
+          Select one or more services for your appointment.
+          {% else %}
+          Select a service for your appointment.
+          {% endif %}
+        </p>
+        <div class="grid-2" id="wizardServicesList">
+          {% for svc in services %}
+          <label
+            class="selectable-card wizard-service-card"
+            data-service-id="{{ svc.id }}"
+            data-slug="{{ svc.slug }}"
+            style="display:flex;gap:0.9rem;align-items:flex-start;"
+          >
+            <input
+              type="{% if biz.allow_multi_service %}checkbox{% else %}radio{% endif %}"
+              name="selected_service"
+              value="{{ svc.id }}"
+              style="margin-top:0.3rem;accent-color:var(--gold);width:18px;height:18px;"
+            />
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;gap:0.5rem;">
+                <strong>{{ svc.name }}</strong>
+                <span class="text-gold" style="font-weight:700;">
+                  From ₹{{ svc.starting_price }}
+                  {% if svc.promo_active and svc.regular_starting_price > svc.starting_price %}
+                  <span style="font-size:0.78rem;color:var(--text-muted);text-decoration:line-through;font-weight:400;">₹{{ svc.regular_starting_price }}</span>
+                  {% endif %}
+                </span>
+              </div>
+              <div class="text-muted" style="font-size:0.84rem;margin:0.25rem 0;">{{ svc.short_description }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">
+                ~{{ svc.estimated_duration_minutes }} mins
+                {% if svc.promo_active %} &bull; <span class="text-gold">{{ svc.promo_label or 'Promotional Rate' }}</span>{% elif svc.is_price_placeholder %} &bull; Editable rate{% endif %}
+              </div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- STEP 2: SELECT VEHICLE -->
+      <div class="wizard-pane hidden" data-step="2">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 2: Select Vehicle Category</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">Pricing adjusts automatically by vehicle category.</p>
+        <div class="grid-2" style="margin-bottom:1.25rem;">
+          {% for v in vehicles %}
+          <label class="selectable-card wizard-vehicle-card" style="display:flex;gap:0.75rem;align-items:flex-start;">
+            <input
+              type="radio"
+              name="vehicle_category"
+              value="{{ v.id }}"
+              {% if loop.first %}checked{% endif %}
+              style="margin-top:0.25rem;accent-color:var(--gold);width:18px;height:18px;"
+            />
+            <div>
+              <strong>{{ v.name }}</strong>
+              <div class="text-muted" style="font-size:0.84rem;">{{ v.description }}</div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="form-group" style="max-width:460px;">
+          <label class="form-label" for="vehicleMakeModel">Vehicle Make &amp; Model (Optional)</label>
+          <input
+            type="text"
+            id="vehicleMakeModel"
+            class="form-control"
+            placeholder="e.g., Hyundai Creta, Maruti Swift, Honda City"
+            maxlength="120"
+          />
+        </div>
+      </div>
+
+      <!-- STEP 3: CUSTOMER DETAILS -->
+      <div class="wizard-pane hidden" data-step="3">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 3: Customer Details</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">Enter your contact details for booking confirmation.</p>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="custFullName">Full Name *</label>
+            <input type="text" id="custFullName" class="form-control" placeholder="Your full name" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="custPhone">Mobile Number (10 digits) *</label>
+            <input type="tel" id="custPhone" class="form-control" placeholder="e.g., 9876543210" required />
+          </div>
+        </div>
+        <div class="form-group" style="max-width:460px;">
+          <label class="form-label" for="custEmail">Email Address (Optional)</label>
+          <input type="email" id="custEmail" class="form-control" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="custNotes">Special Requests or Notes (Optional)</label>
+          <textarea id="custNotes" class="form-textarea" placeholder="Any specific stains, scratch focus or timing preference"></textarea>
+        </div>
+      </div>
+
+      <!-- STEP 4: SELECT DATE -->
+      <div class="wizard-pane hidden" data-step="4">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 4: Select Appointment Date</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">
+          Available up to {{ biz.max_advance_days }} days ahead. Closed days and holidays are automatically blocked.
+        </p>
+        <div class="form-group" style="max-width:320px;">
+          <label class="form-label" for="appointmentDate">Appointment Date *</label>
+          <input type="date" id="appointmentDate" class="form-control" required />
+        </div>
+        <div id="dateStatusInfo" class="alert alert-info hidden"></div>
+      </div>
+
+      <!-- STEP 5: SELECT TIME -->
+      <div class="wizard-pane hidden" data-step="5">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 5: Select Available Time Slot</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">
+          Only open slots with remaining bay capacity are shown for <strong id="selectedDateLabel">-</strong>.
+        </p>
+        <div id="slotsLoading" class="text-muted hidden">Checking live slot availability...</div>
+        <div id="slotsEmptyAlert" class="alert alert-warning hidden"></div>
+        <div class="slot-grid" id="slotsContainer"></div>
+      </div>
+
+      <!-- STEP 6: SERVICE LOCATION -->
+      <div class="wizard-pane hidden" data-step="6">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 6: Choose Service Location</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">Visit Baripada Car Spa directly or request doorstep pickup &amp; drop-off.</p>
+        <div class="grid-2">
+          <label class="selectable-card" style="display:flex;gap:0.85rem;align-items:flex-start;">
+            <input type="radio" name="service_mode" value="shop_visit" checked style="margin-top:0.25rem;accent-color:var(--gold);width:18px;height:18px;" />
+            <div>
+              <strong style="font-size:1.05rem;">A. Visit Baripada Car Spa</strong>
+              <p class="text-muted" style="font-size:0.86rem;margin:0.35rem 0 0.65rem;">
+                {{ biz.full_address }}
+              </p>
+              <a href="{{ biz.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="text-gold" style="font-size:0.85rem;font-weight:600;">
+                Get Directions on Google Maps &rarr;
+              </a>
+            </div>
+          </label>
+
+          {% if biz.home_pickup_enabled %}
+          <label class="selectable-card" style="display:flex;gap:0.85rem;align-items:flex-start;">
+            <input type="radio" name="service_mode" value="home_pickup" style="margin-top:0.25rem;accent-color:var(--gold);width:18px;height:18px;" />
+            <div>
+              <strong style="font-size:1.05rem;">B. Home Pickup &amp; Drop-Off</strong>
+              <p class="text-muted" style="font-size:0.86rem;margin:0.35rem 0;">
+                Doorstep collection &amp; return within configured Baripada areas.
+              </p>
+              <span class="badge badge-blue">
+                Pickup Charge: ₹{{ biz.pickup_charge }}{% if biz.pickup_charge_is_placeholder %} (Editable){% endif %}
+              </span>
+            </div>
+          </label>
+          {% else %}
+          <div class="selectable-card" style="opacity:0.6;cursor:not-allowed;">
+            <strong>B. Home Pickup &amp; Drop-Off (Currently Unavailable)</strong>
+            <p class="text-muted" style="font-size:0.86rem;margin:0.35rem 0 0;">Home pickup is currently disabled by Baripada Car Spa.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- STEP 7: HOME PICKUP DETAILS -->
+      <div class="wizard-pane hidden" data-step="7">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 7: Home Pickup &amp; Drop-Off Details</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">
+          Configured areas:
+          {% for a in biz.pickup_areas if a.active %}
+          <span class="badge" style="margin:0.15rem;">{{ a.area }} ({{ a.pin_code }})</span>
+          {% endfor %}
+        </p>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="pickupArea">Area / Locality *</label>
+            <input type="text" id="pickupArea" class="form-control" placeholder="e.g., Takhatpur, Kusta Ashram Chak" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pickupPin">PIN Code (6 digits) *</label>
+            <input type="text" id="pickupPin" class="form-control" placeholder="e.g., 757002" maxlength="6" />
+          </div>
+        </div>
+
+        <div id="pickupAreaCheckResult" class="alert hidden"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="pickupAddress">Full Pickup Address *</label>
+          <input type="text" id="pickupAddress" class="form-control" placeholder="House/Flat No, Street, Colony" />
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label" for="pickupLandmark">Landmark</label>
+            <input type="text" id="pickupLandmark" class="form-control" placeholder="Near temple / chowk / school" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pickupPrefTime">Preferred Pickup Window *</label>
+            <input type="text" id="pickupPrefTime" class="form-control" placeholder="e.g., 09:30 AM" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pickupPhone">Pickup Contact Number *</label>
+            <input type="tel" id="pickupPhone" class="form-control" placeholder="10-digit mobile" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pickupInstructions">Pickup / Drop-Off Instructions</label>
+          <textarea id="pickupInstructions" class="form-textarea" placeholder="Gate instructions, key handover notes, drop-off timing notes"></textarea>
+        </div>
+
+        <div class="alert alert-info" style="margin-bottom:0;">
+          <strong>Pickup Charge:</strong> ₹{{ biz.pickup_charge }}
+          {% if biz.pickup_charge_is_placeholder %}(Editable placeholder rate — displayed separately from wash charges){% endif %}
+        </div>
+      </div>
+
+      <!-- STEP 8: BOOKING SUMMARY -->
+      <div class="wizard-pane hidden" data-step="8">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 8: Review Booking Summary</h2>
+        <p class="text-muted" style="margin-bottom:1.25rem;">Verify all details and authoritative backend pricing before confirming.</p>
+        <div id="summaryContent" style="background:rgba(9,11,15,0.65);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1.25rem;"></div>
+
+        <div class="form-group" style="max-width:460px;">
+          <label class="form-label" for="paymentMethodSelect">Payment Preference</label>
+          <select id="paymentMethodSelect" class="form-select">
+            {% for pm in payment_options %}
+            <option value="{{ pm.key }}">{{ pm.label }} — {{ pm.description }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- STEP 9: CONFIRMATION PROCESSING -->
+      <div class="wizard-pane hidden" data-step="9">
+        <h2 style="font-size:1.35rem;margin-bottom:0.4rem;">Step 9: Confirm Your Booking</h2>
+        <p class="text-secondary" style="margin-bottom:1.25rem;">
+          Click <strong>Confirm &amp; Submit Booking</strong> to reserve your slot with Baripada Car Spa. Your booking is confirmed only after backend validation succeeds.
+        </p>
+        <div id="finalConfirmBox" class="alert alert-info">
+          Ready to reserve your appointment. No advance online payment is processed here.
+        </div>
+      </div>
+
+      <!-- Wizard Controls -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--border-subtle);">
+        <button type="button" id="wizardPrevBtn" class="btn btn-outline hidden">&larr; Back</button>
+        <div style="margin-left:auto;display:flex;gap:0.75rem;">
+          <button type="button" id="wizardNextBtn" class="btn btn-primary">Continue &rarr;</button>
+          <button type="button" id="wizardSubmitBtn" class="btn btn-primary hidden">Confirm &amp; Submit Booking</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.__BOOKING_BOOTSTRAP__ = {
+  preselectService: {{ preselect_service | tojson }},
+  preselectMode: {{ preselect_mode | tojson }},
+  preselectVehicle: {{ request.query_params.get('vehicle', '') | tojson }},
+  allowMultiService: {{ biz.allow_multi_service | tojson }},
+  maxAdvanceDays: {{ biz.max_advance_days | tojson }},
+  homePickupEnabled: {{ biz.home_pickup_enabled | tojson }}
+};
+</script>
+<script src="/static/js/booking.js"></script>
+{% endblock %}

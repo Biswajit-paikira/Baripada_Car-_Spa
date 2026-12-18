@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="grid-2" style="align-items:center;margin-bottom:3.5rem;">
+      <div>
+        <span class="eyebrow">About Baripada Car Spa</span>
+        <h1 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:1rem;">Drive Clean, Drive Elite.</h1>
+        <p class="text-secondary" style="font-size:1.05rem;margin-bottom:1rem;">
+          Established in 2026 in Baripada, Odisha, <strong>Baripada Car Spa</strong> is a dedicated car wash and automotive detailing studio focused on clean workmanship, transparent pricing, and convenient appointment scheduling.
+        </p>
+        <p class="text-muted" style="margin-bottom:1.5rem;">
+          Whether you drop in at our Kusta Ashram Chak location or schedule doorstep pickup and drop-off from your home or workplace, every vehicle receives careful attention across exterior washing, snow foam, interior vacuuming, deep cleaning, polishing, and full detailing.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.85rem;">
+          <a href="/book" class="btn btn-primary">Book an Appointment</a>
+          <a href="{{ biz.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+            Visit Shop on Google Maps
+          </a>
+        </div>
+      </div>
+
+      <div class="card" style="padding:1.75rem;align-items:center;text-align:center;">
+        <img
+          src="/static/assets/brand/logo-emblem.webp"
+          alt="Baripada Car Spa Official Circular Emblem"
+          style="max-width:300px;width:100%;border-radius:14px;margin-bottom:1rem;"
+        />
+        <div class="text-gold" style="font-weight:700;font-size:1.05rem;">Official Studio Emblem &bull; Est. 2026</div>
+        <div class="text-muted" style="font-size:0.88rem;">{{ biz.full_address }}</div>
+        <div class="text-muted" style="font-size:0.84rem;margin-top:0.25rem;">{{ biz.opening_hours_summary }}</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card" style="padding:1.5rem;">
+        <h2 style="font-size:1.2rem;color:var(--gold);margin-bottom:0.5rem;">Structured Process</h2>
+        <p class="text-muted" style="margin:0;font-size:0.93rem;">
+          Separate wash, foam, interior care, and polishing stages tailored for Hatchbacks, Sedans, SUVs, and Luxury vehicles.
+        </p>
+      </div>
+      <div class="card" style="padding:1.5rem;">
+        <h2 style="font-size:1.2rem;color:var(--gold);margin-bottom:0.5rem;">Doorstep Convenience</h2>
+        <p class="text-muted" style="margin:0;font-size:0.93rem;">
+          Configurable Baripada pickup and drop-off service with transparent tracking from collection to delivery.
+        </p>
+      </div>
+      <div class="card" style="padding:1.5rem;">
+        <h2 style="font-size:1.2rem;color:var(--gold);margin-bottom:0.5rem;">Honest &amp; Configurable</h2>
+        <p class="text-muted" style="margin:0;font-size:0.93rem;">
+          Every service package, slot capacity, and business hour setting is managed directly by the Baripada Car Spa owner.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
