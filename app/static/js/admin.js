@@ -1,7 +1,7 @@
 /* Admin Dashboard Controller for Baripada Car Spa */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const csrfToken = window.__ADMIN_CSRF__ || "";
+  let csrfToken = window.__ADMIN_CSRF__ || "";
   const toast = document.getElementById("adminToast");
   let cachedVehicles = [];
   let cachedServices = [];
@@ -607,6 +607,61 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
       showToast(err.message, true);
     }
+  }
+
+  // Change Password
+  const cpForm = document.getElementById("changePasswordForm");
+  if (cpForm) {
+    cpForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById("changePasswordAlert");
+      const btn = document.getElementById("cpSubmitBtn");
+      const currentPassword = document.getElementById("cpCurrentPassword").value;
+      const newPassword = document.getElementById("cpNewPassword").value;
+      const confirmPassword = document.getElementById("cpConfirmPassword").value;
+
+      alertEl.classList.add("hidden");
+      if (newPassword.trim().length < 12) {
+        alertEl.className = "alert alert-error";
+        alertEl.textContent = "New password must be at least 12 characters long.";
+        alertEl.classList.remove("hidden");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        alertEl.className = "alert alert-error";
+        alertEl.textContent = "New password and confirmation password do not match.";
+        alertEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Updating Password...";
+      try {
+        const res = await adminFetch("/api/admin/change-password", {
+          method: "POST",
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+            confirm_new_password: confirmPassword,
+          }),
+        });
+        if (res.csrf_token) {
+          csrfToken = res.csrf_token;
+        }
+        cpForm.reset();
+        alertEl.className = "alert alert-success";
+        alertEl.textContent = res.message || "Password updated successfully.";
+        alertEl.classList.remove("hidden");
+        showToast("Admin password updated.");
+      } catch (err) {
+        alertEl.className = "alert alert-error";
+        alertEl.textContent = err.message;
+        alertEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Update Password";
+      }
+    });
   }
 
   loadOverview();

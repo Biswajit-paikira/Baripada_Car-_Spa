@@ -21,13 +21,17 @@ window.BCS = {
     return div.innerHTML;
   },
   async apiFetch(url, options = {}) {
+    const { headers: customHeaders, ...restOptions } = options;
+    const isFormData =
+      typeof FormData !== "undefined" && restOptions.body instanceof FormData;
+    const mergedHeaders = {
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...(customHeaders || {}),
+    };
     const res = await fetch(url, {
       credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
-      ...options,
+      ...restOptions,
+      headers: mergedHeaders,
     });
     const text = await res.text();
     let data = {};

@@ -26,6 +26,7 @@
       <button type="button" class="step-pill" data-tab="slots">Slots &amp; Capacity</button>
       <button type="button" class="step-pill" data-tab="settings">Business Settings</button>
       <button type="button" class="step-pill" data-tab="enquiries">Enquiries</button>
+      <button type="button" class="step-pill" data-tab="security">Change Password</button>
     </div>
 
     <div id="adminToast" class="alert hidden" role="status"></div>
@@ -302,6 +303,55 @@
           </thead>
           <tbody id="enquiriesBody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- TAB: CHANGE PASSWORD -->
+    <div class="admin-tab-pane hidden" data-tab="security">
+      <div class="card" style="padding:1.75rem;max-width:540px;">
+        <span class="eyebrow">Account Security</span>
+        <h2 style="font-size:1.35rem;margin-bottom:0.35rem;">Change Password</h2>
+        <p class="text-muted" style="font-size:0.9rem;margin-bottom:1.25rem;">
+          Signed in as <strong>{{ admin_user.email }}</strong>. Changing your password keeps your email unchanged and invalidates all other active admin sessions.
+        </p>
+
+        <div id="changePasswordAlert" class="alert hidden" role="alert"></div>
+
+        <form id="changePasswordForm">
+          <div class="form-group">
+            <label class="form-label" for="cpCurrentPassword">Current Password *</label>
+            <input
+              type="password"
+              id="cpCurrentPassword"
+              class="form-control"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cpNewPassword">New Password (minimum 12 characters) *</label>
+            <input
+              type="password"
+              id="cpNewPassword"
+              class="form-control"
+              minlength="12"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cpConfirmPassword">Confirm New Password *</label>
+            <input
+              type="password"
+              id="cpConfirmPassword"
+              class="form-control"
+              minlength="12"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+          <button type="submit" id="cpSubmitBtn" class="btn btn-primary">Update Password</button>
+        </form>
       </div>
     </div>
   </div>

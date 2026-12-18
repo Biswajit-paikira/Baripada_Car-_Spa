@@ -58,6 +58,9 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, clas
 
 # Non-destructive additive column migrations for existing deployments.
 _ADDITIVE_COLUMNS: Dict[str, Tuple[Tuple[str, str], ...]] = {
+    "administrators": (
+        ("session_version", "INTEGER NOT NULL DEFAULT 1"),
+    ),
     "business_settings": (
         ("pin_code", "VARCHAR(12) NOT NULL DEFAULT '757002'"),
     ),

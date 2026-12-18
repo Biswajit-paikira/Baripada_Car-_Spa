@@ -16,6 +16,20 @@ from app.database import get_db
 from app.models import Administrator
 
 _PBKDF2_ITERATIONS = 260_000
+MIN_ADMIN_PASSWORD_LENGTH = 12
+
+
+def validate_new_password_policy(new_password: str, confirm_new_password: str) -> str:
+    """Enforce consistent strong password policy across dashboard and CLI recovery."""
+    if not new_password or len(new_password.strip()) < MIN_ADMIN_PASSWORD_LENGTH:
+        raise ValueError(
+            f"New password must contain at least {MIN_ADMIN_PASSWORD_LENGTH} non-whitespace characters."
+        )
+    if len(new_password) > 200:
+        raise ValueError("New password must not exceed 200 characters.")
+    if new_password != confirm_new_password:
+        raise ValueError("New password and confirmation password do not match.")
+    return new_password
 
 
 def hash_password(password: str) -> str:
@@ -47,10 +61,12 @@ def _serializer() -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(settings.secret_key, salt="bcs-admin-session-v1")
 
 
-def create_session_token(admin_id: int, email: str) -> str:
-    """Create a signed session payload containing admin ID, email, and CSRF token."""
+def create_session_token(admin_id: int, email: str, session_version: int = 1) -> str:
+    """Create a signed session payload containing admin ID, email, session version, and CSRF token."""
     csrf_token = secrets.token_urlsafe(24)
-    return _serializer().dumps({"aid": admin_id, "email": email, "csrf": csrf_token})
+    return _serializer().dumps(
+        {"aid": admin_id, "email": email, "sv": session_version, "csrf": csrf_token}
+    )
 
 
 def decode_session_token(token: str) -> Optional[dict]:
@@ -58,7 +74,7 @@ def decode_session_token(token: str) -> Optional[dict]:
     settings = get_settings()
     try:
         data = _serializer().loads(token, max_age=settings.session_max_age_seconds)
-        if isinstance(data, dict) and "aid" in data and "csrf" in data:
+        if isinstance(data, dict) and "aid" in data and "csrf" in data and "sv" in data:
             return data
     except (BadSignature, SignatureExpired):
         return None
@@ -81,7 +97,7 @@ def get_current_admin_optional(
         .filter(Administrator.id == payload["aid"], Administrator.is_active.is_(True))
         .first()
     )
-    if not admin:
+    if not admin or payload.get("sv") != admin.session_version:
         return None
     request.state.csrf_token = payload["csrf"]
     return admin

@@ -7,6 +7,8 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.security import MIN_ADMIN_PASSWORD_LENGTH, validate_new_password_policy
+
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")
 PIN_RE = re.compile(r"^\d{6}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -148,6 +150,28 @@ class EnquiryCreateRequest(BaseModel):
 class AdminLoginRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=180)
     password: str = Field(..., min_length=4, max_length=200)
+
+
+class AdminChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=200)
+    new_password: str = Field(..., min_length=MIN_ADMIN_PASSWORD_LENGTH, max_length=200)
+    confirm_new_password: str = Field(..., min_length=MIN_ADMIN_PASSWORD_LENGTH, max_length=200)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_new_password_strength(cls, v: str) -> str:
+        if len(v.strip()) < MIN_ADMIN_PASSWORD_LENGTH:
+            raise ValueError(
+                f"New password must contain at least {MIN_ADMIN_PASSWORD_LENGTH} non-whitespace characters."
+            )
+        return v
+
+    @field_validator("confirm_new_password")
+    @classmethod
+    def check_passwords_match(cls, v: str, info) -> str:
+        if "new_password" in info.data:
+            validate_new_password_policy(info.data["new_password"], v)
+        return v
 
 
 class BookingStatusUpdateRequest(BaseModel):

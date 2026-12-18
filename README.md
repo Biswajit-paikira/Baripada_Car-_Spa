@@ -46,6 +46,7 @@ Production-ready customer website, 9-step online appointment booking engine, doo
 - **Login URL**: `/admin/login`
 - **Dashboard URL**: `/admin`
 - In local development, if `ADMIN_INITIAL_PASSWORD` is left blank on first startup, a generated password is saved with `0600` permissions to `data/initial_admin_credentials.txt`. In production, `ADMIN_INITIAL_EMAIL` and `ADMIN_INITIAL_PASSWORD` must be explicitly configured.
+- **Password Recovery (CLI)**: From the project root (`python -m app.recover_admin` on server shell, or `.venv/bin/python -m app.recover_admin` locally). See [DEPLOYMENT.md](DEPLOYMENT.md) for production verification steps.
 
 ## Production & Render Deployment
 See [DEPLOYMENT.md](DEPLOYMENT.md) and [render.yaml](render.yaml) for full Render Blueprint, PostgreSQL, environment variable, and security checklist instructions.

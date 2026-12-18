@@ -520,3 +520,261 @@ def test_production_config_health_and_security_headers(client: TestClient):
             os.environ["DEBUG"] = old_debug
         if old_secret is not None:
             os.environ["SECRET_KEY"] = old_secret
+
+
+def test_admin_change_password_and_session_invalidation(client: TestClient):
+    # 1. Unauthenticated access blocked
+    unauth = client.post(
+        "/api/admin/change-password",
+        json={
+            "current_password": "TestOwner@2026!",
+            "new_password": "NewStrongPassword#2026",
+            "confirm_new_password": "NewStrongPassword#2026",
+        },
+    )
+    assert unauth.status_code == 401
+
+    # Create a second independent admin session representing another browser/device
+    with TestClient(app) as other_client:
+        other_login = other_client.post(
+            "/api/admin/login",
+            json={"email": "owner@test.local", "password": "TestOwner@2026!"},
+        )
+        assert other_login.status_code == 200
+        assert other_client.get("/api/admin/overview").status_code == 200
+
+        csrf = _admin_login(client)
+
+        # Dashboard HTML includes Change Password section
+        dash_html = client.get("/admin").text
+        assert "Change Password" in dash_html
+        assert 'id="changePasswordForm"' in dash_html
+
+        # 2. Missing CSRF blocked
+        no_csrf = client.post(
+            "/api/admin/change-password",
+            json={
+                "current_password": "TestOwner@2026!",
+                "new_password": "NewStrongPassword#2026",
+                "confirm_new_password": "NewStrongPassword#2026",
+            },
+        )
+        assert no_csrf.status_code == 403
+
+        # 3. Password shorter than 12 characters rejected
+        too_short = client.post(
+            "/api/admin/change-password",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "current_password": "TestOwner@2026!",
+                "new_password": "Short123!",
+                "confirm_new_password": "Short123!",
+            },
+        )
+        assert too_short.status_code == 422
+
+        # 4. Mismatched confirmation password rejected
+        mismatch = client.post(
+            "/api/admin/change-password",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "current_password": "TestOwner@2026!",
+                "new_password": "NewStrongPassword#2026",
+                "confirm_new_password": "DifferentPassword#2026",
+            },
+        )
+        assert mismatch.status_code == 422
+
+        # 5. Incorrect current password rejected
+        wrong_cur = client.post(
+            "/api/admin/change-password",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "current_password": "WrongCurrentPassword!",
+                "new_password": "NewStrongPassword#2026",
+                "confirm_new_password": "NewStrongPassword#2026",
+            },
+        )
+        assert wrong_cur.status_code == 400
+        assert "incorrect" in wrong_cur.json()["detail"].lower()
+
+        # 6. Successful password change
+        changed = client.post(
+            "/api/admin/change-password",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "current_password": "TestOwner@2026!",
+                "new_password": "NewStrongPassword#2026",
+                "confirm_new_password": "NewStrongPassword#2026",
+            },
+        )
+        assert changed.status_code == 200
+        new_csrf = changed.json()["csrf_token"]
+        assert new_csrf
+
+        # Active session remains valid with preserved email and works with refreshed CSRF
+        me = client.get("/api/admin/me")
+        assert me.status_code == 200
+        assert me.json()["admin"]["email"] == "owner@test.local"
+        assert me.json()["csrf_token"] == new_csrf
+
+        # Other pre-existing admin session is immediately invalidated
+        assert other_client.get("/api/admin/overview").status_code == 401
+        redir = other_client.get("/admin", follow_redirects=False)
+        assert redir.status_code == 302
+        assert redir.headers["location"] == "/admin/login"
+
+        # Old password rejected, new password accepted
+        assert (
+            other_client.post(
+                "/api/admin/login",
+                json={"email": "owner@test.local", "password": "TestOwner@2026!"},
+            ).status_code
+            == 401
+        )
+        assert (
+            other_client.post(
+                "/api/admin/login",
+                json={"email": "owner@test.local", "password": "NewStrongPassword#2026"},
+            ).status_code
+            == 200
+        )
+
+
+def test_cli_password_recovery_and_data_preservation(client: TestClient):
+    from app.models import Administrator, Booking, BusinessSetting, Customer, Service
+    from app.recover_admin import (
+        AdminRecoveryError,
+        recover_admin_password_in_db,
+        run_interactive_recovery,
+        sanitize_database_target,
+    )
+
+    # Credential masking check
+    masked = sanitize_database_target(
+        "postgres://supersecretuser:supersecretpass@prod-db.render.com:5432/baripada_car_spa"
+    )
+    assert "supersecretuser" not in masked
+    assert "supersecretpass" not in masked
+    assert "prod-db.render.com:5432/baripada_car_spa" in masked
+
+    # Seed realistic customer + booking + service data to verify preservation
+    cat = client.get("/api/catalog").json()
+    svc_id = cat["services"][0]["id"]
+    veh_id = cat["vehicle_categories"][0]["id"]
+    target_date = _future_date_str(6)
+    slot_time = client.get(f"/api/availability?date={target_date}").json()["slots"][0]["start_time"]
+    bk = client.post(
+        "/api/bookings",
+        json={
+            "service_ids": [svc_id],
+            "vehicle_category_id": veh_id,
+            "full_name": "Recovery Test Customer",
+            "phone": "9876543299",
+            "appointment_date": target_date,
+            "appointment_time": slot_time,
+            "service_mode": "shop_visit",
+        },
+    )
+    assert bk.status_code == 201
+    booking_ref = bk.json()["booking_reference"]
+
+    # Log in an admin session before recovery to verify invalidation afterward
+    pre_csrf = _admin_login(client)
+    assert client.get("/api/admin/overview").status_code == 200
+
+    # Grab underlying session override from FastAPI dependency
+    from sqlalchemy.orm import Session as _SASession
+
+    db_gen = app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    try:
+        test_engine = db.get_bind()
+        before_admin = db.query(Administrator).filter(Administrator.email == "owner@test.local").first()
+        orig_id = before_admin.id
+        orig_email = before_admin.email
+        orig_sv = before_admin.session_version
+        bookings_before = db.query(Booking).count()
+        customers_before = db.query(Customer).count()
+        services_before = db.query(Service).count()
+        biz_before = db.query(BusinessSetting).filter(BusinessSetting.id == 1).first().address
+
+        # 1. Refuses to create missing admin
+        with pytest.raises(AdminRecoveryError):
+            recover_admin_password_in_db(
+                db,
+                "missing-admin@test.local",
+                "RecoveredPassword#2026",
+                "RecoveredPassword#2026",
+            )
+        assert db.query(Administrator).count() == 1
+
+        # 2. Refuses weak password or mismatch
+        with pytest.raises(AdminRecoveryError):
+            recover_admin_password_in_db(db, orig_email, "short", "short")
+        with pytest.raises(AdminRecoveryError):
+            recover_admin_password_in_db(
+                db, orig_email, "RecoveredPassword#2026", "MismatchPassword#2026"
+            )
+
+        # 3. Interactive recovery aborts when confirmation != RESET
+        rc_abort = run_interactive_recovery(
+            email_arg=orig_email,
+            input_fn=lambda _prompt: "NOPE",
+            secret_input_fn=lambda _prompt: "RecoveredPassword#2026",
+            db_session_factory=lambda: _SASession(bind=test_engine),
+            target_engine=test_engine,
+        )
+        assert rc_abort == 1
+
+        # 4. Interactive recovery succeeds with hidden input + RESET confirmation
+        rc_ok = run_interactive_recovery(
+            email_arg=orig_email,
+            input_fn=lambda _prompt: "RESET",
+            secret_input_fn=lambda _prompt: "RecoveredPassword#2026",
+            db_session_factory=lambda: _SASession(bind=test_engine),
+            target_engine=test_engine,
+        )
+        assert rc_ok == 0
+
+        db.expire_all()
+        after_admin = db.query(Administrator).filter(Administrator.id == orig_id).first()
+        assert after_admin.email == orig_email
+        assert after_admin.session_version == orig_sv + 1
+        assert db.query(Booking).count() == bookings_before
+        assert db.query(Customer).count() == customers_before
+        assert db.query(Service).count() == services_before
+        assert db.query(BusinessSetting).filter(BusinessSetting.id == 1).first().address == biz_before
+    finally:
+        try:
+            next(db_gen)
+        except StopIteration:
+            pass
+
+    # 5. Pre-recovery admin session is invalidated
+    assert client.get("/api/admin/overview").status_code == 401
+    assert client.post(
+        "/api/admin/change-password",
+        headers={"X-CSRF-Token": pre_csrf},
+        json={
+            "current_password": "TestOwner@2026!",
+            "new_password": "AnotherPassword#2026",
+            "confirm_new_password": "AnotherPassword#2026",
+        },
+    ).status_code == 401
+
+    # 6. Previous password rejected, recovered password succeeds
+    assert (
+        client.post(
+            "/api/admin/login",
+            json={"email": "owner@test.local", "password": "TestOwner@2026!"},
+        ).status_code
+        == 401
+    )
+    rec_login = client.post(
+        "/api/admin/login",
+        json={"email": "owner@test.local", "password": "RecoveredPassword#2026"},
+    )
+    assert rec_login.status_code == 200
+    # Booking preserved
+    assert client.get(f"/api/bookings/{booking_ref}").status_code == 200

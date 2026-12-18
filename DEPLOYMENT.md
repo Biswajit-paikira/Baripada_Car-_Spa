@@ -83,3 +83,24 @@ Configure these in the Render Dashboard (never commit real values to Git):
 - All mutating admin endpoints (`/api/admin/*`) enforce `X-CSRF-Token` validation.
 - Admin login includes per-IP rate limiting (10 failed attempts / 5 minutes).
 - Security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `Cache-Control: no-store` on `/admin*`) attached to responses.
+
+---
+
+## 7. Free Owner-Controlled Password Recovery (CLI)
+
+If the owner forgets the administrator password, no paid SMS/OTP provider or public reset endpoint is needed. Run the built-in recovery CLI from a trusted server shell:
+
+- **Local Development**:
+  ```bash
+  .venv/bin/python -m app.recover_admin
+  ```
+- **Production Server (e.g., Render Web Service Shell)**:
+  ```bash
+  python -m app.recover_admin
+  ```
+
+### Verification & Safety Steps
+1. Ensure you run the command **in the target environment** (running it locally updates only your local SQLite file, never Render's PostgreSQL database).
+2. Before prompting for confirmation, the CLI prints the `Environment` (`APP_ENV`) and a **credential-free** `Database` summary (host/port/database name or SQLite file path) plus the matched administrator `id` and `email`. Verify these match your intended target.
+3. Enter the new password (hidden terminal input, minimum 12 non-whitespace characters) and confirm it.
+4. Type `RESET` when prompted to apply the change. The CLI updates only `password_hash` and increments `session_version` (invalidating all prior admin sessions), without modifying any bookings, customers, services, settings, or admin email.

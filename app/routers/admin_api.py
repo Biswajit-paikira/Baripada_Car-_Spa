@@ -32,6 +32,7 @@ from app.models import (
     VehicleCategory,
 )
 from app.schemas import (
+    AdminChangePasswordRequest,
     AdminLoginRequest,
     BookingStatusUpdateRequest,
     BusinessSettingsUpdateRequest,
@@ -42,6 +43,7 @@ from app.schemas import (
 from app.security import (
     create_session_token,
     decode_session_token,
+    hash_password,
     require_admin_api,
     verify_password,
 )
@@ -107,7 +109,7 @@ def admin_login(
     db.commit()
 
     settings = get_settings()
-    token = create_session_token(admin.id, admin.email)
+    token = create_session_token(admin.id, admin.email, admin.session_version)
     decoded = decode_session_token(token) or {}
     response.set_cookie(
         key=settings.session_cookie_name,
@@ -120,6 +122,45 @@ def admin_login(
     )
     return {
         "admin": {"id": admin.id, "name": admin.name, "email": admin.email},
+        "csrf_token": decoded.get("csrf", ""),
+    }
+
+
+@router.post("/change-password")
+def admin_change_password(
+    payload: AdminChangePasswordRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    admin: Administrator = Depends(require_admin_api),
+) -> Dict[str, Any]:
+    if not verify_password(payload.current_password, admin.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=400,
+            detail="New password must be different from your current password.",
+        )
+
+    admin.password_hash = hash_password(payload.new_password)
+    admin.session_version += 1
+    db.commit()
+    db.refresh(admin)
+
+    # Issue a fresh session for the active browser while invalidating all prior sessions.
+    settings = get_settings()
+    new_token = create_session_token(admin.id, admin.email, admin.session_version)
+    decoded = decode_session_token(new_token) or {}
+    response.set_cookie(
+        key=settings.session_cookie_name,
+        value=new_token,
+        httponly=True,
+        samesite="lax",
+        secure=(settings.app_env == "production"),
+        max_age=settings.session_max_age_seconds,
+        path="/",
+    )
+    return {
+        "message": "Password changed successfully. Other active admin sessions have been invalidated.",
         "csrf_token": decoded.get("csrf", ""),
     }
 
